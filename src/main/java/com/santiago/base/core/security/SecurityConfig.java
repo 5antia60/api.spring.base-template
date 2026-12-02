@@ -2,6 +2,7 @@ package com.santiago.base.core.security;
 
 import com.santiago.base.modules.users.model.UserRole;
 import lombok.RequiredArgsConstructor;
+import org.springframework.boot.actuate.autoconfigure.security.servlet.EndpointRequest;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -41,6 +42,12 @@ public class SecurityConfig {
                                 securityErrorHandler.writeForbidden(request, response))
                 )
                 .authorizeHttpRequests(auth -> auth
+                        .requestMatchers(HttpMethod.GET,
+                                "/actuator/health",
+                                "/actuator/health/liveness",
+                                "/actuator/health/readiness"
+                        ).permitAll()
+                        .requestMatchers(EndpointRequest.to("metrics")).hasRole(UserRole.ADMIN.name())
                         .requestMatchers(
                                 "/swagger-ui/**",
                                 "/swagger-ui.html",

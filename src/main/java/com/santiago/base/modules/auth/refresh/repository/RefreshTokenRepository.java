@@ -20,12 +20,12 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshToken, Long
     List<RefreshToken> findAllByUser_IdAndRevokedAtIsNull(Long userId);
 
     @Modifying
-    @Query("UPDATE RefreshToken rt SET rt.revokedAt = CURRENT_TIMESTAMP " +
+    @Query("UPDATE RefreshToken rt SET rt.revokedAt = instant " +
            "WHERE rt.family = :family AND rt.revokedAt IS NULL")
     int revokeFamily(UUID family);
 
     @Modifying
-    @Query("UPDATE RefreshToken rt SET rt.revokedAt = CURRENT_TIMESTAMP " +
+    @Query("UPDATE RefreshToken rt SET rt.revokedAt = instant " +
            "WHERE rt.user.id = :userId AND rt.revokedAt IS NULL")
     int revokeAllForUser(Long userId);
 }
