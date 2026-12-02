@@ -19,6 +19,7 @@ import org.springframework.cache.annotation.Cacheable;
 import org.springframework.cache.annotation.Caching;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,6 +30,7 @@ public class UserService {
     private final UserRepository userRepository;
     private final PaginationService paginationService;
 
+    @PreAuthorize("hasRole('ADMIN')")
     @Cacheable(
             value = CacheNames.USERS_LIST,
             key = "#pageable.pageNumber + ':' + #pageable.pageSize + ':' + #pageable.sort"
@@ -41,10 +43,10 @@ public class UserService {
         );
     }
 
-    @Cacheable(value = CacheNames.USERS, key = "#id")
+    @Cacheable(value = CacheNames.USERS, key = "#id", condition = "#requestUser.canAccessUser(#id)")
     @Transactional(readOnly = true)
     public ResponseUserDTO findById(Long id, UserSessionModel requestUser) {
-        if (!requestUser.getId().equals(id) && requestUser.getRole() != UserRole.ADMIN) {
+        if (!requestUser.canAccessUser(id)) {
             throw new AccessDeniedException("user.accessDenied.viewOthers");
         }
 
@@ -60,7 +62,7 @@ public class UserService {
     )
     @Transactional
     public ResponseUserDTO update(Long id, UserDTO dto, UserSessionModel requestUser) {
-        if (!requestUser.getId().equals(id) && !requestUser.getRole().equals(UserRole.ADMIN)) {
+        if (!requestUser.canAccessUser(id)) {
             throw new AccessDeniedException("user.accessDenied.updateOthers");
         }
 
@@ -84,7 +86,7 @@ public class UserService {
     )
     @Transactional
     public ResponseUserDTO partialUpdate(Long id, UpdateUserDTO dto, UserSessionModel requestUser) {
-        if (!requestUser.getId().equals(id) && requestUser.getRole() != UserRole.ADMIN) {
+        if (!requestUser.canAccessUser(id)) {
             throw new AccessDeniedException("user.accessDenied.updateOthers");
         }
 

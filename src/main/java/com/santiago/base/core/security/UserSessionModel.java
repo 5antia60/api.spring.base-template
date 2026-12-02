@@ -29,6 +29,10 @@ public class UserSessionModel implements UserDetails {
         this.isActive = user.getIsActive();
     }
 
+    public boolean canAccessUser(Long userId) {
+        return role == UserRole.ADMIN || id.equals(userId);
+    }
+
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
         return List.of(new SimpleGrantedAuthority("ROLE_" + role.name()));

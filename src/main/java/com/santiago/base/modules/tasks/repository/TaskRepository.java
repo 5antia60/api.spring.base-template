@@ -24,6 +24,8 @@ public interface TaskRepository extends JpaRepository<Task, Long> {
     @EntityGraph(attributePaths = {"user"})
     Optional<Task> findById(Long id);
 
+    boolean existsByIdAndUserId(Long id, Long userId);
+
     @EntityGraph(attributePaths = {"user"})
     List<Task> findByStatus(TaskStatus status);
 

@@ -17,12 +17,14 @@ import org.springframework.cache.Cache;
 import org.springframework.cache.CacheManager;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.test.context.support.WithMockUser;
 
 import static com.santiago.base.support.TestFixtures.session;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.boot.test.context.SpringBootTest.WebEnvironment.NONE;
 
 @SpringBootTest(webEnvironment = NONE)
+@WithMockUser(roles = "ADMIN")
 @DisplayName("UserService — cache integration")
 class UserServiceCacheTest extends AbstractCacheIntegrationTest {
 

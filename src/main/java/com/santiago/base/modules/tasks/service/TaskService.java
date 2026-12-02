@@ -24,6 +24,7 @@ import org.springframework.cache.annotation.Caching;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -31,20 +32,29 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class TaskService {
 
+    private static final String CAN_ACCESS_TASK =
+            "hasRole('ADMIN') or @taskRepository.existsByIdAndUserId(#id, principal.id)";
+
     private final TaskRepository taskRepository;
     private final UserRepository userRepository;
     private final PaginationService paginationService;
     private final ApplicationEventPublisher eventPublisher;
 
     public PaginatedResponseDTO<ResponseTaskDTO> baseFindAll(Long userId, Pageable pageable, UserSessionModel requestUser) {
-        if (userId != null || !requestUser.getRole().equals(UserRole.ADMIN)) {
-            Long targetUserId = userId != null ? userId : requestUser.getId();
-            return findByUserId(targetUserId, pageable);
-        } else {
+        if (userId == null && requestUser.getRole() == UserRole.ADMIN) {
             return findAll(pageable);
         }
+
+        Long targetUserId = userId != null ? userId : requestUser.getId();
+
+        if (!requestUser.canAccessUser(targetUserId)) {
+            throw new AccessDeniedException("error.accessDenied");
+        }
+
+        return findByUserId(targetUserId, pageable);
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @Cacheable(
             value = CacheNames.TASKS_LIST,
             key = "#pageable.pageNumber + ':' + #pageable.pageSize + ':' + #pageable.sort"
@@ -57,6 +67,7 @@ public class TaskService {
         );
     }
 
+    @PreAuthorize("hasRole('ADMIN') or principal.id == #userId")
     @Cacheable(
             value = CacheNames.TASKS_LIST,
             key = "#userId + ':' + #pageable.pageNumber + ':' + #pageable.pageSize + ':' + #pageable.sort"
@@ -69,6 +80,7 @@ public class TaskService {
         );
     }
 
+    @PreAuthorize(CAN_ACCESS_TASK)
     @Cacheable(value = CacheNames.TASKS, key = "#id")
     @Transactional(readOnly = true)
     public ResponseTaskDTO findById(Long id) {
@@ -77,6 +89,7 @@ public class TaskService {
         return convertToResponseTaskDTO(task);
     }
 
+    @PreAuthorize("hasRole('ADMIN') or principal.id == #dto.userId")
     @CacheEvict(value = CacheNames.TASKS_LIST, allEntries = true)
     @Transactional
     public ResponseTaskDTO create(CreateTaskDTO dto) {
@@ -91,6 +104,7 @@ public class TaskService {
         return convertToResponseTaskDTO(newTask);
     }
 
+    @PreAuthorize(CAN_ACCESS_TASK)
     @Caching(
             put = @CachePut(value = CacheNames.TASKS, key = "#result.id"),
             evict = @CacheEvict(value = CacheNames.TASKS_LIST, allEntries = true)
@@ -109,6 +123,7 @@ public class TaskService {
         return convertToResponseTaskDTO(updatedTask);
     }
 
+    @PreAuthorize(CAN_ACCESS_TASK)
     @Caching(
             put = @CachePut(value = CacheNames.TASKS, key = "#result.id"),
             evict = @CacheEvict(value = CacheNames.TASKS_LIST, allEntries = true)
@@ -186,19 +201,6 @@ public class TaskService {
 
     private ResponseTaskDTO convertToResponseTaskDTO(Task task) {
         return new ResponseTaskDTO(task);
-    }
-
-    private CreateTaskDTO convertToCreateTaskDTO(Task task) {
-        CreateTaskDTO dto = new CreateTaskDTO();
-        dto.setId(task.getId());
-        dto.setTitle(task.getTitle());
-        dto.setDescription(task.getDescription());
-        dto.setStatus(task.getStatus());
-        dto.setUserId(task.getUser().getId());
-        dto.setUserName(task.getUser().getName());
-        dto.setCreatedAt(task.getCreatedAt());
-        dto.setUpdatedAt(task.getUpdatedAt());
-        return dto;
     }
 
     private Task convertToEntity(CreateTaskDTO dto) {
