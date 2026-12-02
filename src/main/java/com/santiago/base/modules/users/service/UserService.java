@@ -1,5 +1,6 @@
 package com.santiago.base.modules.users.service;
 
+import com.santiago.base.core.config.CacheNames;
 import com.santiago.base.core.exceptions.BusinessException;
 import com.santiago.base.core.exceptions.ResourceNotFoundException;
 import com.santiago.base.core.pagination.dto.PaginatedResponseDTO;
@@ -12,6 +13,10 @@ import com.santiago.base.modules.users.entity.User;
 import com.santiago.base.modules.users.model.UserRole;
 import com.santiago.base.modules.users.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.CachePut;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.cache.annotation.Caching;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
@@ -24,6 +29,10 @@ public class UserService {
     private final UserRepository userRepository;
     private final PaginationService paginationService;
 
+    @Cacheable(
+            value = CacheNames.USERS_LIST,
+            key = "#pageable.pageNumber + ':' + #pageable.pageSize + ':' + #pageable.sort"
+    )
     @Transactional(readOnly = true)
     public PaginatedResponseDTO<ResponseUserDTO> findAll(Pageable pageable) {
         return paginationService.build(
@@ -32,6 +41,7 @@ public class UserService {
         );
     }
 
+    @Cacheable(value = CacheNames.USERS, key = "#id")
     @Transactional(readOnly = true)
     public ResponseUserDTO findById(Long id, UserSessionModel requestUser) {
         if (!requestUser.getId().equals(id) && requestUser.getRole() != UserRole.ADMIN) {
@@ -44,6 +54,10 @@ public class UserService {
         return convertToResponseUserDTO(user);
     }
 
+    @Caching(
+            put = @CachePut(value = CacheNames.USERS, key = "#result.id"),
+            evict = @CacheEvict(value = CacheNames.USERS_LIST, allEntries = true)
+    )
     @Transactional
     public ResponseUserDTO update(Long id, UserDTO dto, UserSessionModel requestUser) {
         if (!requestUser.getId().equals(id) && !requestUser.getRole().equals(UserRole.ADMIN)) {
@@ -64,6 +78,10 @@ public class UserService {
         return convertToResponseUserDTO(updatedUser);
     }
 
+    @Caching(
+            put = @CachePut(value = CacheNames.USERS, key = "#result.id"),
+            evict = @CacheEvict(value = CacheNames.USERS_LIST, allEntries = true)
+    )
     @Transactional
     public ResponseUserDTO partialUpdate(Long id, UpdateUserDTO dto, UserSessionModel requestUser) {
         if (!requestUser.getId().equals(id) && requestUser.getRole() != UserRole.ADMIN) {
@@ -89,6 +107,10 @@ public class UserService {
         return convertToResponseUserDTO(updatedUser);
     }
 
+    @Caching(
+            put = @CachePut(value = CacheNames.USERS, key = "#result.id"),
+            evict = @CacheEvict(value = CacheNames.USERS_LIST, allEntries = true)
+    )
     @Transactional
     public ResponseUserDTO activate(Long id, UserSessionModel requestUser) {
         if (requestUser.getRole() != UserRole.ADMIN) {
@@ -103,6 +125,10 @@ public class UserService {
         return convertToResponseUserDTO(updatedUser);
     }
 
+    @Caching(
+            put = @CachePut(value = CacheNames.USERS, key = "#result.id"),
+            evict = @CacheEvict(value = CacheNames.USERS_LIST, allEntries = true)
+    )
     @Transactional
     public ResponseUserDTO deactivate(Long id, UserSessionModel requestUser) {
         if (!requestUser.getId().equals(id) && requestUser.getRole() != UserRole.ADMIN) {
@@ -117,6 +143,10 @@ public class UserService {
         return convertToResponseUserDTO(updatedUser);
     }
 
+    @Caching(evict = {
+            @CacheEvict(value = CacheNames.USERS, key = "#id"),
+            @CacheEvict(value = CacheNames.USERS_LIST, allEntries = true)
+    })
     @Transactional
     public void delete(Long id) {
         User user = userRepository.findById(id)

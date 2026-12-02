@@ -197,7 +197,7 @@ class TaskServiceTest {
                     return saved;
                 });
 
-                CreateTaskDTO response = taskService.create(dto);
+                ResponseTaskDTO response = taskService.create(dto);
 
                 assertThat(response)
                         .isNotNull()

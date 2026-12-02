@@ -1,5 +1,6 @@
 package com.santiago.base.modules.tasks.service;
 
+import com.santiago.base.core.config.CacheNames;
 import com.santiago.base.core.exceptions.ResourceNotFoundException;
 import com.santiago.base.core.event.DomainEvent;
 import com.santiago.base.core.pagination.dto.PaginatedResponseDTO;
@@ -16,6 +17,10 @@ import com.santiago.base.modules.users.entity.User;
 import com.santiago.base.modules.users.model.UserRole;
 import com.santiago.base.modules.users.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.CachePut;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.cache.annotation.Caching;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.access.AccessDeniedException;
@@ -40,6 +45,10 @@ public class TaskService {
         }
     }
 
+    @Cacheable(
+            value = CacheNames.TASKS_LIST,
+            key = "#pageable.pageNumber + ':' + #pageable.pageSize + ':' + #pageable.sort"
+    )
     @Transactional(readOnly = true)
     public PaginatedResponseDTO<ResponseTaskDTO> findAll(Pageable pageable) {
         return paginationService.build(
@@ -48,6 +57,10 @@ public class TaskService {
         );
     }
 
+    @Cacheable(
+            value = CacheNames.TASKS_LIST,
+            key = "#userId + ':' + #pageable.pageNumber + ':' + #pageable.pageSize + ':' + #pageable.sort"
+    )
     @Transactional(readOnly = true)
     public PaginatedResponseDTO<ResponseTaskDTO> findByUserId(Long userId, Pageable pageable) {
         return paginationService.build(
@@ -56,6 +69,7 @@ public class TaskService {
         );
     }
 
+    @Cacheable(value = CacheNames.TASKS, key = "#id")
     @Transactional(readOnly = true)
     public ResponseTaskDTO findById(Long id) {
         Task task = taskRepository.findById(id)
@@ -63,8 +77,9 @@ public class TaskService {
         return convertToResponseTaskDTO(task);
     }
 
+    @CacheEvict(value = CacheNames.TASKS_LIST, allEntries = true)
     @Transactional
-    public CreateTaskDTO create(CreateTaskDTO dto) {
+    public ResponseTaskDTO create(CreateTaskDTO dto) {
         User user = userRepository.findById(dto.getUserId())
                 .orElseThrow(() -> new ResourceNotFoundException("user.notFound", dto.getUserId()));
 
@@ -73,9 +88,13 @@ public class TaskService {
 
         Task newTask = taskRepository.save(task);
         eventPublisher.publishEvent(new DomainEvent<>(EventType.CREATED_TASK, newTask));
-        return convertToCreateTaskDTO(newTask);
+        return convertToResponseTaskDTO(newTask);
     }
 
+    @Caching(
+            put = @CachePut(value = CacheNames.TASKS, key = "#result.id"),
+            evict = @CacheEvict(value = CacheNames.TASKS_LIST, allEntries = true)
+    )
     @Transactional
     public ResponseTaskDTO update(Long id, CreateTaskDTO dto) {
         Task task = taskRepository.findById(id)
@@ -90,6 +109,10 @@ public class TaskService {
         return convertToResponseTaskDTO(updatedTask);
     }
 
+    @Caching(
+            put = @CachePut(value = CacheNames.TASKS, key = "#result.id"),
+            evict = @CacheEvict(value = CacheNames.TASKS_LIST, allEntries = true)
+    )
     @Transactional
     public ResponseTaskDTO partialUpdate(Long id, UpdateTaskDTO dto) {
         Task task = taskRepository.findById(id)
@@ -112,6 +135,10 @@ public class TaskService {
         return convertToResponseTaskDTO(updatedTask);
     }
 
+    @Caching(
+            put = @CachePut(value = CacheNames.TASKS, key = "#result.id"),
+            evict = @CacheEvict(value = CacheNames.TASKS_LIST, allEntries = true)
+    )
     @Transactional
     public ResponseTaskDTO activate(Long id, UserSessionModel requestUser) {
         if (requestUser.getRole() != UserRole.ADMIN) {
@@ -126,6 +153,10 @@ public class TaskService {
         return this.convertToResponseTaskDTO(updatedTask);
     }
 
+    @Caching(
+            put = @CachePut(value = CacheNames.TASKS, key = "#result.id"),
+            evict = @CacheEvict(value = CacheNames.TASKS_LIST, allEntries = true)
+    )
     @Transactional
     public ResponseTaskDTO deactivate(Long id, UserSessionModel requestUser) {
         if (requestUser.getRole() != UserRole.ADMIN) {
@@ -140,6 +171,10 @@ public class TaskService {
         return this.convertToResponseTaskDTO(updatedTask);
     }
 
+    @Caching(evict = {
+            @CacheEvict(value = CacheNames.TASKS, key = "#id"),
+            @CacheEvict(value = CacheNames.TASKS_LIST, allEntries = true)
+    })
     @Transactional
     public void delete(Long id) {
         Task deletedTask = taskRepository.findById(id)

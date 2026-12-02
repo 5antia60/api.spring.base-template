@@ -1,10 +1,12 @@
 package com.santiago.base.core.base;
 
 import lombok.Data;
+import lombok.NoArgsConstructor;
 
 import java.time.Instant;
 
 @Data
+@NoArgsConstructor
 public class BaseResponseDTO {
     public BaseResponseDTO(
             Long id,

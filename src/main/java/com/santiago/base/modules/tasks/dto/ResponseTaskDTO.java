@@ -4,8 +4,10 @@ import com.santiago.base.core.base.BaseResponseDTO;
 import com.santiago.base.modules.tasks.entity.Task;
 import com.santiago.base.modules.tasks.model.TaskStatus;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 
 @Data
+@NoArgsConstructor
 public class ResponseTaskDTO extends BaseResponseDTO {
 
     public ResponseTaskDTO(Task task) {

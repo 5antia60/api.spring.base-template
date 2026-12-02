@@ -52,8 +52,8 @@ public class TaskController {
     @Operation(summary = "Criar tarefa", description = "Cria uma nova tarefa")
     @ApiResponse(responseCode = "200", description = "Sucesso")
     @PostMapping
-    public ResponseEntity<CreateTaskDTO> create(@Valid @RequestBody CreateTaskDTO dto) {
-        CreateTaskDTO newTask = taskService.create(dto);
+    public ResponseEntity<ResponseTaskDTO> create(@Valid @RequestBody CreateTaskDTO dto) {
+        ResponseTaskDTO newTask = taskService.create(dto);
         return ResponseEntity.status(HttpStatus.CREATED).body(newTask);
     }
 

@@ -69,11 +69,10 @@ class TaskControllerTest {
     @Test
     void createShouldReturnCreatedWithCreatedTask() {
         CreateTaskDTO dto = createTaskDto(1L);
-        CreateTaskDTO expected = createTaskDto(1L);
-        expected.setId(10L);
+        ResponseTaskDTO expected = new ResponseTaskDTO(task(10L, user(1L, UserRole.USER)));
         when(taskService.create(dto)).thenReturn(expected);
 
-        ResponseEntity<CreateTaskDTO> response = taskController.create(dto);
+        ResponseEntity<ResponseTaskDTO> response = taskController.create(dto);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
         assertThat(response.getBody()).isSameAs(expected);

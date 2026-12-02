@@ -18,6 +18,21 @@ services:
     networks:
       - base-network
 
+  redis:
+    image: redis:7-alpine
+    container_name: base-redis
+    restart: unless-stopped
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    healthcheck:
+      test: [ "CMD", "redis-cli", "ping" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+    networks:
+      - base-network
+
 volumes:
   postgres_data:
 

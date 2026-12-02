@@ -4,8 +4,10 @@ import com.santiago.base.core.base.BaseResponseDTO;
 import com.santiago.base.modules.users.entity.User;
 import com.santiago.base.modules.users.model.UserRole;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 
 @Data
+@NoArgsConstructor
 public class ResponseUserDTO extends BaseResponseDTO {
 
     public ResponseUserDTO(User user) {
